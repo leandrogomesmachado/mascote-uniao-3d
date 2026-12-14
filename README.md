@@ -1,4 +1,4 @@
-# União Society Clube — mascote 3D
+# União Society Clube — mascote 3D V2
 
 Visualizador Three.js do mascote V2, com animação de chute e comemoração.
 
@@ -23,4 +23,4 @@ O arquivo binário V2 ainda precisa ser adicionado a `public/models/mascote_unia
 
 ## Estado
 
-Protótipo V2: rosto em relevo com textura, perfil reconstruído e animação hierárquica de 4,7 s. Sem skinning ou expressões faciais independentes. Homologação visual em Three.js pendente.
+Protótipo V2: rosto em relevo com textura, perfil reconstruído e animação hierárquica de 4,7 s. Sem skinning ou expressões faciais independentes. Homologação visual em Three.js pendente. O código de geração e a referência original ainda não estão no repositório.

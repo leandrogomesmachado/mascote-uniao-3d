@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mascote | União Society Clube</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; background:#10291d; color:#fff; font:15px system-ui,sans-serif; }
+    #viewer { position:fixed; inset:0; }
+    canvas { display:block; width:100%; height:100%; touch-action:none; }
+    header, footer { position:fixed; left:16px; right:16px; pointer-events:none; }
+    header { top:16px; } footer { bottom:16px; }
+    .panel { display:inline-block; background:#10291dec; border:1px solid #ffffff26; border-radius:14px; padding:14px 18px; pointer-events:auto; max-width:100%; }
+    h1 { font-size:clamp(18px,3vw,25px); margin:0 0 5px; color:#ffdb69; }
+    p { margin:4px 0; color:#d2e2d6; }
+    .controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    button, select { background:#234935; border:1px solid #ffffff30; border-radius:8px; color:white; font:inherit; padding:9px 12px; cursor:pointer; }
+    button:disabled, select:disabled { opacity:.45; cursor:default; }
+    #restart { background:#f0cc55; color:#18271e; font-weight:700; }
+    #status { font-size:13px; }
+    input { max-width:100%; }
+  </style>
+</head>
+<body>
+  <main id="viewer" aria-label="Visualizador tridimensional do mascote"></main>
+  <header><div class="panel"><h1>UNIÃO SOCIETY CLUBE</h1><p>Mascote 3D V2 · Chute e comemoração</p><p id="status" role="status">Carregando modelo…</p><label>Selecionar modelo GLB <input type="file" id="modelFile" accept=".glb,model/gltf-binary"></label></div></header>
+  <footer><div class="panel"><div class="controls">
+    <button id="restart" disabled>Repetir chute</button>
+    <button id="pause" disabled>Pausar</button>
+    <button id="pose" disabled>Pose inicial</button>
+    <button id="front">Mascote</button>
+    <button id="wide">Campo</button>
+    <label>Velocidade <select id="speed" disabled><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+  </div><p>Arraste para girar a câmera · Role para aproximar</p></div></footer>
+  <script type="module" src="/src.js"></script>
+</body>
+</html>
