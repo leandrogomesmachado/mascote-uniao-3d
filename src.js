@@ -1,200 +1,127 @@
-import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import * as T from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
+import {createMascot,createBall} from './src/mascot.js';
+import {createField} from './src/field.js';
+import {DURATION,CONTACT,GOAL,applyMotion,createClip} from './src/motion.js';
 
-const viewer = document.querySelector('#viewer');
-const status = document.querySelector('#status');
-const restart = document.querySelector('#restart');
-const pause = document.querySelector('#pause');
-const speed = document.querySelector('#speed');
-const pose = document.querySelector('#pose');
+const $=id=>document.getElementById(id);
+const view=$('viewer'),status=$('status');
+const scene=new T.Scene();
+scene.background=new T.Color(0x213b6b);
+scene.fog=new T.FogExp2(0x718599,.014);
+const camera=new T.PerspectiveCamera(42,1,.1,130);
+const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.65));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+renderer.outputColorSpace=T.SRGBColorSpace;
+renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
+view.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.minDistance=2.8;controls.maxDistance=40;controls.maxPolarAngle=Math.PI*.49;
+const pmrem=new T.PMREMGenerator(renderer),room=new RoomEnvironment();
+const environment=pmrem.fromScene(room,.035);scene.environment=environment.texture;scene.environmentIntensity=.85;room.dispose();pmrem.dispose();
+scene.add(new T.HemisphereLight(0xdbeaff,0x777b46,2.05));
+const key=new T.DirectionalLight(0xfff1db,3.0);key.position.set(4,9,12);key.target.position.set(0,1,8);
+key.castShadow=true;key.shadow.mapSize.set(2048,2048);
+Object.assign(key.shadow.camera,{left:-11,right:11,top:11,bottom:-11,near:.5,far:35});
+key.shadow.camera.updateProjectionMatrix();key.shadow.normalBias=.025;key.shadow.bias=-.00015;scene.add(key,key.target);
+const rim=new T.DirectionalLight(0xffbd80,2.0);rim.position.set(-7,5,-4);scene.add(rim);
+const fill=new T.DirectionalLight(0x9ecbff,1.4);fill.position.set(-5,4,9);scene.add(fill);
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xe8eeeb);
-scene.fog = new THREE.Fog(0xe8eeeb, 22, 60);
-const camera = new THREE.PerspectiveCamera(43, 1, 0.1, 100);
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.25;
-viewer.appendChild(renderer.domElement);
-
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.minDistance = 2;
-controls.maxDistance = 35;
-controls.maxPolarAngle = Math.PI / 2 - 0.02;
-
-const pmrem = new THREE.PMREMGenerator(renderer);
-const room = new RoomEnvironment();
-const env = pmrem.fromScene(room, 0.04);
-scene.environment = env.texture;
-room.dispose();
-pmrem.dispose();
-scene.add(new THREE.HemisphereLight(0xffffff, 0xb7b9b1, 1.7));
-const fill = new THREE.DirectionalLight(0xffffff, 1.05);
-fill.position.set(-4, 4, 5);
-scene.add(fill);
-const sun = new THREE.DirectionalLight(0xfff4dc, 2.6);
-sun.position.set(5, 9, 5);
-sun.target.position.set(0, 0, 2);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 0.5, far: 30 });
-sun.shadow.camera.updateProjectionMatrix();
-sun.shadow.normalBias = 0.025;
-scene.add(sun, sun.target);
-
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x397747, roughness: 0.95 }));
-ground.rotation.x = -Math.PI / 2;
-ground.position.y = -0.025;
-ground.receiveShadow = true;
-scene.add(ground);
-const lineMat = new THREE.MeshBasicMaterial({ color: 0xe2f0d8 });
-function line(w, h, x, z) {
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lineMat);
-  mesh.rotation.x = -Math.PI / 2;
-  mesh.position.set(x, -0.018, z);
-  scene.add(mesh);
+createField(scene);
+const actors=new T.Group();actors.name='Uniao_Society_V3';scene.add(actors);
+const mascot=createMascot(actors),ball=createBall(actors);
+let triangles=0,skinned=0;
+mascot.root.traverse(o=>{
+  if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;
+  if(o.isSkinnedMesh)skinned++;
+});
+$('geometry').textContent=Math.round(triangles).toLocaleString('pt-BR')+' triângulos · '+skinned+' malhas com skinning';
+let t=0,playing=true,automatic=true,last,loop=true,hold=0;
+const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(reduced)playing=false;
+$('timeline').max=String(DURATION);
+const desiredCamera=new T.Vector3(),desiredTarget=new T.Vector3(),front=new T.Vector3(),side=new T.Vector3(),targetSide=new T.Vector3();
+const ease=x=>{x=T.MathUtils.clamp(x,0,1);return x*x*(3-2*x);};
+function cinematic(snap=false){
+  const z=mascot.root.position.z,y=mascot.root.position.y;
+  const portrait=Math.max(1,.9/camera.aspect);
+  front.set(3.55*portrait,2.65, z+6.2*portrait);
+  desiredTarget.set(0,1.95+y*.4,z+.35);
+  const wide=ease((t-1.95)/.56)*(1-ease((t-3.65)/.65));
+  side.set(11.7*portrait,4.05,12.3);
+  targetSide.set(0,1.35,12);
+  desiredCamera.copy(front).lerp(side,wide);desiredTarget.lerp(targetSide,wide);
+  const celebrate=ease((t-3.95)/.78);
+  side.set(3.35*portrait,1.85,z+5.7*portrait);
+  targetSide.set(0,1.62,z+.15);
+  desiredCamera.lerp(side,celebrate);desiredTarget.lerp(targetSide,celebrate);
+  if(snap){camera.position.copy(desiredCamera);controls.target.copy(desiredTarget);}
+  else{camera.position.lerp(desiredCamera,.085);controls.target.lerp(desiredTarget,.085);}
 }
-line(0.05, 22, -4.5, 2);
-line(0.05, 22, 4.5, 2);
-line(9, 0.05, 0, -2.5);
-line(9, 0.05, 0, 8.5);
-
-function setCamera(wide) {
-  const portraitFactor = Math.max(1, 0.85 / camera.aspect);
-  const target = wide ? new THREE.Vector3(0, 1.25, 2.8) : new THREE.Vector3(0, 1.68, 0.36);
-  const offset = wide ? new THREE.Vector3(8.5, 4.5, 7.8) : new THREE.Vector3(-1.8, 1.3, 6.1);
-  controls.target.copy(target);
-  camera.position.copy(target).addScaledVector(offset, portraitFactor);
-  controls.update();
+function resize(){
+  const w=view.clientWidth,h=Math.max(1,view.clientHeight);
+  renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
+  if(automatic)cinematic(true);
 }
-let currentWide = false;
-document.querySelector('#front').onclick = () => { currentWide = false; setCamera(false); };
-document.querySelector('#wide').onclick = () => { currentWide = true; setCamera(true); };
-function resize() {
-  const { clientWidth: w, clientHeight: h } = viewer;
-  camera.aspect = w / Math.max(1, h);
-  camera.updateProjectionMatrix();
-  renderer.setSize(w, h);
+function stage(){
+  if(t<.48)return 'Preparação';
+  if(t<2.39)return 'Corrida';
+  if(t<CONTACT)return 'Preparando o chute';
+  if(t<GOAL)return 'Chute!';
+  if(t<4.12)return 'GOL!';
+  return 'Comemoração';
 }
-window.addEventListener('resize', () => { resize(); setCamera(currentWide); });
-resize();
-setCamera(false);
-
-let mixer;
-let action;
-let model;
-let loadSequence = 0;
-const loader = new GLTFLoader();
-
-function disposeModel(root) {
-  const geometries = new Set();
-  const materials = new Set();
-  const textures = new Set();
-  root.traverse(obj => {
-    if (obj.geometry) geometries.add(obj.geometry);
-    if (obj.material) {
-      for (const material of [].concat(obj.material)) {
-        materials.add(material);
-        for (const value of Object.values(material)) {
-          if (value?.isTexture) textures.add(value);
-        }
-      }
-    }
-  });
-  for (const item of geometries) item.dispose();
-  for (const item of materials) item.dispose();
-  for (const item of textures) item.dispose();
+function sync(){
+  $('timeline').value=String(t);$('time').textContent=t.toFixed(2)+' / '+DURATION.toFixed(1)+' s';
+  $('stage').textContent=stage();$('score').textContent=t>=GOAL?'1':'0';
+  $('play').textContent=playing?'Pausar':'Reproduzir';$('camera').textContent=automatic?'Câmera livre':'Câmera cinematográfica';
 }
-
-function installModel(gltf) {
-  if (model) {
-    mixer?.stopAllAction();
-    mixer?.uncacheRoot(model);
-    scene.remove(model);
-    disposeModel(model);
-  }
-  model = gltf.scene;
-  scene.add(model);
-  model.traverse(obj => {
-    if (!obj.isMesh) return;
-    obj.castShadow = true;
-    obj.receiveShadow = true;
-  });
-  mixer = action = undefined;
-  restart.disabled = pause.disabled = pose.disabled = speed.disabled = true;
-  pause.textContent = 'Pausar';
-  if (!gltf.animations.length) {
-    status.textContent = 'Modelo carregado, sem animações.';
-    return;
-  }
-  const clip = gltf.animations[0];
-  mixer = new THREE.AnimationMixer(model);
-  mixer.timeScale = Number(speed.value);
-  action = mixer.clipAction(clip);
-  action.setLoop(THREE.LoopRepeat, Infinity).play();
-  status.textContent = 'Animação: ' + clip.name + ' (' + clip.duration.toFixed(1) + ' s) · Repetição automática';
-  restart.disabled = pause.disabled = speed.disabled = pose.disabled = false;
+function seek(n,snap=true){
+  t=T.MathUtils.clamp(n,0,DURATION);hold=0;applyMotion(mascot,ball,t);
+  if(automatic&&snap)cinematic(true);
+  sync();
 }
-
-async function loadModel(url) {
-  const sequence = ++loadSequence;
-  status.textContent = 'Carregando modelo…';
-  try {
-    const gltf = await loader.loadAsync(url);
-    if (sequence !== loadSequence) {
-      disposeModel(gltf.scene);
-      return;
-    }
-    installModel(gltf);
-  } catch (error) {
-    if (sequence !== loadSequence) return;
-    status.textContent = 'Modelo não encontrado ou inválido. Selecione o arquivo GLB.';
-    console.error(error);
-  }
-}
-loadModel(import.meta.env.BASE_URL + 'models/mascote_uniao_chute.glb');
-document.querySelector('#modelFile').onchange = async event => {
-  const file = event.target.files?.[0];
-  if (!file) return;
-  const url = URL.createObjectURL(file);
-  try {
-    await loadModel(url);
-  } finally {
-    URL.revokeObjectURL(url);
-    event.target.value = '';
-  }
+$('play').onclick=()=>{if(!playing&&t>=DURATION)seek(0);playing=!playing;sync();};
+$('restart').onclick=()=>{automatic=true;playing=true;seek(0);};
+$('hero').onclick=()=>{playing=false;automatic=true;seek(5.65);};
+$('kick').onclick=()=>{playing=false;automatic=true;seek(CONTACT+.10);};
+$('timeline').oninput=event=>{playing=false;seek(Number(event.target.value));};
+$('camera').onclick=()=>{automatic=!automatic;if(automatic)cinematic(true);sync();};
+$('loop').onchange=event=>{loop=event.target.checked;};
+controls.addEventListener('start',()=>{automatic=false;sync();});
+$('quality').onchange=event=>{
+  const high=event.target.value==='high';
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,high?2:1));
+  key.shadow.mapSize.set(high?2048:1024,high?2048:1024);
+  key.shadow.map?.dispose();key.shadow.map=null;
+  resize();
 };
-
-restart.onclick = () => {
-  if (!action) return;
-  action.reset().play();
-  pause.textContent = 'Pausar';
+$('export').onclick=async()=>{
+  const button=$('export');button.disabled=true;const wasPlaying=playing;playing=false;sync();
+  status.textContent='Gerando GLB com esqueleto, materiais e animação…';
+  try{
+    const clip=createClip(mascot,ball,t);
+    const bytes=await new GLTFExporter().parseAsync(actors,{binary:true,animations:[clip],onlyVisible:true,maxTextureSize:1024});
+    if(!(bytes instanceof ArrayBuffer))throw new Error('Exportação não binária');
+    const url=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}));
+    const link=document.createElement('a');link.href=url;link.download='mascote_uniao_v3.glb';link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),15000);
+    status.textContent='GLB exportado: personagem, bola e animação de 8,4 s.';
+  }catch(err){console.error(err);status.textContent='Não foi possível exportar o GLB: '+err.message;}
+  finally{button.disabled=false;playing=wasPlaying;sync();}
 };
-pose.onclick = () => {
-  if (!action) return;
-  action.reset().play();
-  mixer.update(0);
-  action.paused = true;
-  pause.textContent = 'Continuar';
-};
-pause.onclick = () => {
-  if (!action) return;
-  action.paused = !action.paused;
-  pause.textContent = action.paused ? 'Continuar' : 'Pausar';
-};
-speed.onchange = () => { if (mixer) mixer.timeScale = Number(speed.value); };
-
-let previous;
-renderer.setAnimationLoop(now => {
-  const delta = previous === undefined ? 0 : Math.min((now - previous) / 1000, 0.1);
-  previous = now;
-  mixer?.update(delta);
-  controls.update();
-  renderer.render(scene, camera);
+window.addEventListener('resize',resize);
+seek(0);resize();status.textContent='Modelo gerado localmente · não precisa baixar um GLB separado.';
+renderer.setAnimationLoop(now=>{
+  const dt=last===undefined?0:Math.min(.05,(now-last)/1000);last=now;
+  if(playing){
+    if(t<DURATION){t=Math.min(DURATION,t+dt*Number($('speed').value));applyMotion(mascot,ball,t);sync();}
+    else if(loop){hold+=dt;if(hold>.65){seek(0,false);}}
+    else{playing=false;sync();}
+  }
+  if(automatic)cinematic();
+  controls.update();renderer.render(scene,camera);
 });

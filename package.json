@@ -1,12 +1,13 @@
 {
   "name": "mascote-uniao-threejs",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --check src.js && node --check src/mascot.js && node --check src/field.js && node --test test/*.test.js"
   },
   "dependencies": {
     "three": "0.180.0"

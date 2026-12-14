@@ -1,38 +1,26 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mascote | União Society Clube</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { margin:0; background:#10291d; color:#fff; font:15px system-ui,sans-serif; }
-    #viewer { position:fixed; inset:0; }
-    canvas { display:block; width:100%; height:100%; touch-action:none; }
-    header, footer { position:fixed; left:16px; right:16px; pointer-events:none; }
-    header { top:16px; } footer { bottom:16px; }
-    .panel { display:inline-block; background:#10291dec; border:1px solid #ffffff26; border-radius:14px; padding:14px 18px; pointer-events:auto; max-width:100%; }
-    h1 { font-size:clamp(18px,3vw,25px); margin:0 0 5px; color:#ffdb69; }
-    p { margin:4px 0; color:#d2e2d6; }
-    .controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-    button, select { background:#234935; border:1px solid #ffffff30; border-radius:8px; color:white; font:inherit; padding:9px 12px; cursor:pointer; }
-    button:disabled, select:disabled { opacity:.45; cursor:default; }
-    #restart { background:#f0cc55; color:#18271e; font-weight:700; }
-    #status { font-size:13px; }
-    input { max-width:100%; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>União Society Clube | Mascote V3</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b2f;color:#fff;font:14px system-ui,sans-serif}#viewer{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}header,footer{position:fixed;left:18px;right:18px;pointer-events:none}header{top:18px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}footer{bottom:18px}.panel{background:rgba(8,23,38,.88);border:1px solid #ffffff26;border-radius:13px;padding:13px 16px;pointer-events:auto;box-shadow:0 7px 28px #0003;backdrop-filter:blur(12px)}h1{font:700 clamp(18px,3vw,27px) Georgia;margin:0;color:#ffda76}p{margin:5px 0;color:#d5e2e9}.tag{font-size:11px;letter-spacing:.13em;color:#edc96e;text-transform:uppercase}.score{font-weight:800;font-size:24px;text-align:center;white-space:nowrap}.score span{color:#ffda76}.controls{display:flex;flex-wrap:wrap;align-items:center;gap:7px}.controls button,.controls select{font:inherit;background:#1c3348;color:#fff;border:1px solid #ffffff30;border-radius:7px;padding:8px 11px;cursor:pointer}.controls button:hover{background:#344e60}.controls button:disabled{opacity:.5;cursor:wait}#restart,#export{background:#f1c658;color:#17263b;font-weight:700}#timeline{width:100%;accent-color:#f1c658}.timeline{display:flex;align-items:center;gap:12px;margin-bottom:9px}.timeline output{white-space:nowrap;font-variant-numeric:tabular-nums}.bottom{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}#status,#geometry{font-size:11px;color:#c0d3e3}.secondary{font-size:12px}.switch{display:flex;align-items:center;gap:5px}input[type=checkbox]{accent-color:#efca67}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #f1c658;outline-offset:2px}@media(max-width:600px){header,footer{left:8px;right:8px}header{top:8px}footer{bottom:8px}.panel{padding:8px 10px}.controls button,.controls select{padding:7px;font-size:12px}.score{font-size:18px}#status{max-width:270px}.tag{font-size:9px}.bottom{gap:4px}.secondary{display:none}}
+</style>
 </head>
 <body>
-  <main id="viewer" aria-label="Visualizador tridimensional do mascote"></main>
-  <header><div class="panel"><h1>UNIÃO SOCIETY CLUBE</h1><p>Mascote 3D V2 · Chute e comemoração</p><p id="status" role="status">Carregando modelo…</p><label>Selecionar modelo GLB <input type="file" id="modelFile" accept=".glb,model/gltf-binary"></label></div></header>
-  <footer><div class="panel"><div class="controls">
-    <button id="restart" disabled>Repetir chute</button>
-    <button id="pause" disabled>Pausar</button>
-    <button id="pose" disabled>Pose inicial</button>
-    <button id="front">Mascote</button>
-    <button id="wide">Campo</button>
-    <label>Velocidade <select id="speed" disabled><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
-  </div><p>Arraste para girar a câmera · Role para aproximar</p></div></footer>
-  <script type="module" src="/src.js"></script>
-</body>
-</html>
+<main id="viewer" aria-label="Arena e mascote tridimensionais"></main>
+<header>
+<section class="panel"><div class="tag">Arena Society · Rebrand V3</div><h1>UNIÃO SOCIETY CLUBE</h1><p id="stage">Preparação</p><p id="geometry">Carregando geometria…</p></section>
+<section class="panel score" aria-label="Placar">UNI <span id="score">0</span> : 0 ADV</section>
+</header>
+<footer><section class="panel">
+<div class="timeline"><input id="timeline" type="range" min="0" max="8.4" value="0" step=".01" aria-label="Posição da animação"><output id="time">0,00 / 8,4 s</output></div>
+<div class="controls"><button id="restart">Repetir</button><button id="play">Pausar</button><button id="kick">Chute</button><button id="hero">Comemoração</button><button id="camera">Câmera livre</button><button id="export">Exportar GLB</button>
+<label>Velocidade <select id="speed"><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<label>Qualidade <select id="quality"><option value="normal" selected>Normal</option><option value="high">Alta</option></select></label>
+<label class="switch"><input id="loop" type="checkbox" checked> Repetir</label></div>
+<div class="bottom"><p id="status" role="status">Gerando a arena…</p><p class="secondary">Arraste para orbitar · Role para aproximar</p></div>
+</section></footer>
+<script type="module" src="/src.js"></script>
+</body></html>
